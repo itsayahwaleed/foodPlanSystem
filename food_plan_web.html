@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food Plan AI Assistant</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17211c;
+      --muted: #5b6960;
+      --line: #d9e1dc;
+      --panel: #ffffff;
+      --bg: #f4f7f2;
+      --green: #267348;
+      --teal: #1f6f78;
+      --red: #a33b32;
+      --amber: #8a6408;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    header {
+      padding: 28px clamp(16px, 4vw, 44px) 18px;
+      background: #e8f0ea;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 16px 36px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    section,
+    form {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid #b8c5bd;
+      border-radius: 6px;
+      padding: 9px 10px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    button {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 18px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1e5e3a;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #f9fbf8;
+      min-height: 76px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 22px;
+      color: var(--teal);
+      margin-top: 4px;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin-top: 8px;
+      background: #fff;
+    }
+
+    .ok {
+      border-left: 5px solid var(--green);
+    }
+
+    .bad {
+      border-left: 5px solid var(--red);
+    }
+
+    .plan {
+      border-left: 5px solid var(--teal);
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #fff4cf;
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .favorite-btn {
+      width: auto;
+      min-height: 30px;
+      margin: 0;
+      padding: 5px 9px;
+      border: 1px solid #b8c5bd;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .favorite-btn.active {
+      background: #fff4cf;
+      border-color: #dfc668;
+      color: var(--amber);
+    }
+
+    .favorite-btn:hover {
+      background: #eef5ef;
+    }
+
+    .favorite-btn.active:hover {
+      background: #ffedaa;
+    }
+
+    @media (max-width: 850px) {
+      .layout,
+      .grid,
+      .stat-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Food Plan AI Assistant</h1>
+    <p>User enters health data, then AI agents filter meals, calculate calorie goals, and search for suitable meal plans.</p>
+  </header>
+
+  <main class="layout">
+    <form id="userForm">
+      <h2>User Information</h2>
+
+      <label for="age">Age</label>
+      <input id="age" type="number" value="24" min="1">
+
+      <label for="weight">Weight kg</label>
+      <input id="weight" type="number" value="82" min="1">
+
+      <label for="height">Height cm</label>
+      <input id="height" type="number" value="176" min="1">
+
+      <label for="gender">Gender</label>
+      <select id="gender">
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+      </select>
+
+      <label for="activity">Activity Level</label>
+      <select id="activity">
+        <option value="sedentary">Sedentary</option>
+        <option value="light">Light</option>
+        <option value="moderate" selected>Moderate</option>
+        <option value="active">Active</option>
+        <option value="very active">Very Active</option>
+      </select>
+
+      <label for="conditions">Health Conditions</label>
+      <input id="conditions" value="diabetes, high blood pressure" placeholder="diabetes, high blood pressure, high cholesterol">
+
+      <label for="allergies">Allergies</label>
+      <input id="allergies" value="peanut butter" placeholder="peanut butter, eggs, almonds">
+
+      <label for="goal">Goal</label>
+      <select id="goal">
+        <option value="weight loss" selected>Weight Loss</option>
+        <option value="weight gain">Weight Gain</option>
+        <option value="maintenance">Maintenance</option>
+      </select>
+
+      <button type="submit">Run AI Food Plan</button>
+      <p class="small" style="margin-top: 12px;">Supported conditions: diabetes, high blood pressure, high cholesterol, heart disease, kidney disease, lactose intolerance, gluten sensitivity.</p>
+    </form>
+
+    <div class="grid">
+      <section class="full">
+       
+        <div class="stat-row">
+          <div class="stat">BMR<strong id="bmr">-</strong></div>
+          <div class="stat">Normal Calories<strong id="maintenance">-</strong></div>
+          <div class="stat">Goal Calories<strong id="target">-</strong></div>
+        </div>
+        <p id="strategy" class="small"></p>
+      </section>
+
+      <section>
+     
+        <h3>Allowed Meals</h3>
+        <ul id="allowed"></ul>
+      </section>
+
+      <section>
+        <h2>Blocked Meals</h2>
+        <ul id="blocked"></ul>
+      </section>
+
+      <section class="full">
+     
+        <ul id="plans"></ul>
+      </section>
+
+      <section class="full">
+        <h2>Favorite Meals</h2>
+        <ul id="favorites"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let favorites = JSON.parse(localStorage.getItem("foodPlanFavorites") || "[]");
+
+    const activityFactors = {
+      "sedentary": 1.2,
+      "light": 1.375,
+      "moderate": 1.55,
+      "active": 1.725,
+      "very active": 1.9
+    };
+
+    const meals = [
+      { name: "Eggs with Whole Wheat Toast", category: "breakfast", ingredients: ["eggs", "toast", "tomato"], calories: 410, protein: 24, carbs: 32, fat: 21, sugar: 5, sodium: 330, healthyScore: 82, tags: ["high protein"] },
+      { name: "Greek Yogurt Berry Bowl", category: "breakfast", ingredients: ["yogurt", "berries"], calories: 300, protein: 20, carbs: 36, fat: 8, sugar: 14, sodium: 90, healthyScore: 91, tags: ["light"] },
+      { name: "Peanut Butter Smoothie", category: "breakfast", ingredients: ["peanut butter", "banana", "honey"], calories: 560, protein: 18, carbs: 55, fat: 27, sugar: 34, sodium: 240, healthyScore: 55, tags: ["weight gain"] },
+      { name: "Turkey Quinoa Bowl", category: "lunch", ingredients: ["turkey", "quinoa", "vegetables"], calories: 560, protein: 44, carbs: 54, fat: 17, sugar: 5, sodium: 360, healthyScore: 90, tags: ["high protein"] },
+      { name: "Lentil Soup with Salad", category: "lunch", ingredients: ["lentils", "lettuce", "tomato"], calories: 470, protein: 24, carbs: 65, fat: 12, sugar: 8, sodium: 310, healthyScore: 92, tags: ["vegetarian"] },
+      { name: "Chicken with Brown Rice", category: "lunch", ingredients: ["chicken", "brown rice", "broccoli", "salt"], calories: 590, protein: 42, carbs: 64, fat: 16, sugar: 4, sodium: 520, healthyScore: 87, tags: ["high protein"] },
+      { name: "Green Salad with Grilled Chicken", category: "dinner", ingredients: ["chicken", "lettuce", "cucumber"], calories: 480, protein: 41, carbs: 18, fat: 28, sugar: 5, sodium: 280, healthyScore: 90, tags: ["low carb"] },
+      { name: "Salmon with Potatoes", category: "dinner", ingredients: ["salmon", "potatoes"], calories: 620, protein: 39, carbs: 48, fat: 30, sugar: 4, sodium: 260, healthyScore: 89, tags: ["omega"] },
+      { name: "Pasta with Cream Sauce", category: "dinner", ingredients: ["pasta", "cream", "butter", "salt"], calories: 780, protein: 19, carbs: 78, fat: 38, sugar: 9, sodium: 830, healthyScore: 48, tags: ["high calorie"] },
+      { name: "Boiled Eggs Snack", category: "snack", ingredients: ["eggs"], calories: 160, protein: 13, carbs: 1, fat: 11, sugar: 1, sodium: 125, healthyScore: 82, tags: ["high protein"] },
+      { name: "Apple Almond Snack", category: "snack", ingredients: ["apple", "almonds"], calories: 210, protein: 6, carbs: 26, fat: 11, sugar: 18, sodium: 2, healthyScore: 84, tags: ["snack"] }
+    ];
+
+    function listFromInput(value) {
+      return value.split(",").map(item => item.trim().toLowerCase()).filter(Boolean);
+    }
+
+    function calculateGoal(user) {
+      const bmr = user.gender === "male"
+        ? 10 * user.weight + 6.25 * user.height - 5 * user.age + 5
+        : 10 * user.weight + 6.25 * user.height - 5 * user.age - 161;
+      const maintenance = Math.round(bmr * (activityFactors[user.activity] || 1.2));
+      let target = maintenance;
+      let strategy = "maintenance calories to keep weight stable";
+
+      if (user.goal === "weight loss") {
+        target = Math.max(1200, maintenance - 500);
+        strategy = "calorie deficit for gradual weight loss";
+      } else if (user.goal === "weight gain") {
+        target = maintenance + 400;
+        strategy = "calorie surplus for gradual weight gain";
+      }
+
+      return { bmr: Math.round(bmr * 100) / 100, maintenance, target, strategy };
+    }
+
+    function blockingReasons(meal, user) {
+      const reasons = [];
+      const ingredients = meal.ingredients.join(" ").toLowerCase();
+
+      user.allergies.forEach(allergy => {
+        if (ingredients.includes(allergy)) reasons.push(`has allergy item: ${allergy}`);
+      });
+
+      if (user.conditions.includes("diabetes") && (meal.sugar > 12 || ["honey", "dates", "syrup", "sugar"].some(term => ingredients.includes(term)))) {
+        reasons.push("too much sugar for diabetes");
+      }
+
+      if (user.conditions.includes("high blood pressure") && (meal.sodium > 450 || ingredients.includes("salt"))) {
+        reasons.push("too much salt");
+      }
+
+      if (user.conditions.includes("high cholesterol") && meal.fat > 24) {
+        reasons.push("too much fat for high cholesterol");
+      }
+
+      if (user.conditions.includes("heart disease") && (meal.fat > 24 || meal.sodium > 450)) {
+        reasons.push("not suitable for heart disease");
+      }
+
+      if (user.conditions.includes("kidney disease") && (meal.sodium > 450 || ["chicken", "turkey", "salmon", "eggs"].some(term => ingredients.includes(term)))) {
+        reasons.push("too much sodium or protein for kidney disease");
+      }
+
+      if (user.conditions.includes("lactose intolerance") && ["milk", "yogurt", "cream", "cheese"].some(term => ingredients.includes(term))) {
+        reasons.push("contains dairy");
+      }
+
+      if (user.conditions.includes("gluten sensitivity") && ["toast", "pasta", "bread", "wheat"].some(term => ingredients.includes(term))) {
+        reasons.push("contains gluten");
+      }
+
+      if (meal.sugar > 18 && !meal.tags.includes("weight gain")) reasons.push("high sugar");
+      if (meal.sodium > 600) reasons.push("high sodium");
+      if (meal.fat > 32) reasons.push("high fat");
+      if (user.goal === "weight loss" && meal.calories > 700) reasons.push("too many calories");
+      if (meal.healthyScore < 50) reasons.push("low health score");
+
+      return reasons;
+    }
+
+    function planCost(plan, targetCalories) {
+      const calories = sum(plan, "calories");
+      const sugar = sum(plan, "sugar");
+      const sodium = sum(plan, "sodium");
+      const fat = sum(plan, "fat");
+      const healthPenalty = plan.reduce((total, meal) => total + (100 - meal.healthyScore), 0);
+      return Math.round((Math.abs(targetCalories - calories) + healthPenalty + Math.max(0, sugar - 45) * 2 + Math.max(0, sodium - 1700) * 0.08 + Math.max(0, fat - 85) * 1.2) * 100) / 100;
+    }
+
+    function sum(plan, key) {
+      return plan.reduce((total, meal) => total + meal[key], 0);
+    }
+
+    function averageHealth(plan) {
+      return Math.round((sum(plan, "healthyScore") / plan.length) * 10) / 10;
+    }
+
+    function buildPlans(allowedMeals, targetCalories) {
+      const levels = ["breakfast", "lunch", "dinner", "snack"];
+      let paths = [[]];
+
+      levels.forEach(category => {
+        const options = allowedMeals
+          .filter(meal => meal.category === category)
+          .sort((a, b) => b.healthyScore - a.healthyScore || a.calories - b.calories);
+        paths = paths.flatMap(path => options.map(meal => [...path, meal]));
+      });
+
+      return paths
+        .map(plan => ({ plan, cost: planCost(plan, targetCalories) }))
+        .sort((a, b) => a.cost - b.cost)
+        .slice(0, 5);
+    }
+
+    function renderList(id, items, className, emptyText) {
+      const node = document.getElementById(id);
+      node.innerHTML = "";
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.textContent = emptyText;
+        node.appendChild(li);
+        return;
+      }
+      items.forEach(item => {
+        const li = document.createElement("li");
+        li.className = className;
+        if (typeof item === "string") {
+          li.innerHTML = item;
+        } else {
+          li.innerHTML = item.html;
+          if (item.name) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `favorite-btn ${favorites.includes(item.name) ? "active" : ""}`;
+            button.textContent = favorites.includes(item.name) ? "Favorited" : "Favorite";
+            button.addEventListener("click", () => toggleFavorite(item.name));
+            li.querySelector(".item-head").appendChild(button);
+          }
+        }
+        node.appendChild(li);
+      });
+    }
+
+    function toggleFavorite(name) {
+      if (favorites.includes(name)) {
+        favorites = favorites.filter(item => item !== name);
+      } else {
+        favorites.push(name);
+      }
+      localStorage.setItem("foodPlanFavorites", JSON.stringify(favorites));
+      renderFavorites();
+      document.getElementById("userForm").dispatchEvent(new Event("submit"));
+    }
+
+    function renderFavorites() {
+      renderList("favorites", favorites.map(name => ({
+        name,
+        html: `<div class="item-head"><strong>${name}</strong></div><div class="small">Saved by the user</div>`
+      })), "ok", "No favorite meals yet");
+    }
+
+    function run(event) {
+      event.preventDefault();
+      const user = {
+        age: Number(document.getElementById("age").value || 24),
+        weight: Number(document.getElementById("weight").value || 82),
+        height: Number(document.getElementById("height").value || 176),
+        gender: document.getElementById("gender").value,
+        activity: document.getElementById("activity").value,
+        conditions: listFromInput(document.getElementById("conditions").value),
+        allergies: listFromInput(document.getElementById("allergies").value),
+        goal: document.getElementById("goal").value
+      };
+
+      const goal = calculateGoal(user);
+      document.getElementById("bmr").textContent = goal.bmr;
+      document.getElementById("maintenance").textContent = goal.maintenance;
+      document.getElementById("target").textContent = goal.target;
+      document.getElementById("strategy").textContent = goal.strategy;
+
+      const allowed = [];
+      const blocked = [];
+      meals.forEach(meal => {
+        const reasons = blockingReasons(meal, user);
+        if (reasons.length) {
+          blocked.push(`<strong>${meal.name}</strong><div class="small">${reasons.join("; ")}</div>`);
+        } else {
+          allowed.push({
+            name: meal.name,
+            html: `<div class="item-head"><strong>${meal.name}</strong></div><div class="small">${meal.calories} calories, health ${meal.healthyScore}</div>`
+          });
+        }
+      });
+
+      renderList("allowed", allowed, "ok", "No allowed meals found");
+      renderList("blocked", blocked, "bad", "No blocked meals");
+
+      const plans = buildPlans(meals.filter(meal => !blockingReasons(meal, user).length), goal.target);
+      renderList("plans", plans.map((result, index) => {
+        const names = result.plan.map(meal => meal.name).join(" | ");
+        return `<strong>Plan ${index + 1}</strong><div class="small">${names}</div><span class="tag">calories ${sum(result.plan, "calories")} | health ${averageHealth(result.plan)} | cost ${result.cost}</span>`;
+      }), "plan", "No full meal plan found");
+      renderFavorites();
+    }
+
+    document.getElementById("userForm").addEventListener("submit", run);
+    document.getElementById("userForm").dispatchEvent(new Event("submit"));
+  </script>
+</body>
+</html>
